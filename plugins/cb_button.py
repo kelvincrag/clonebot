@@ -12,9 +12,12 @@ from library.chat_support import del_user_cfg
 from plugins.cb_input import update_type_buttons
 from plugins.commands import reply_markup_home
 from plugins.index_files import index_target_chat, purge_media
+from library.buttons import reply_markup_stop
 
+from config import Config
 @Client.on_callback_query(filters.regex(r'^start_btn$'))
 async def start_settings(client: Bot, cb: CallbackQuery):
+
     user = await Bot.get_me(self=client.USER)
     id = int(cb.from_user.id)
     if id != int(user.id):
@@ -35,6 +38,9 @@ async def start_settings(client: Bot, cb: CallbackQuery):
 async def view_chat_config(client: Bot, cb: CallbackQuery):
     id = int(cb.from_user.id)
     query = await query_msg(id)
+    if not query:
+        await cb.answer("Session User not found in Database!", True)
+        return
     a = str(query.s_chat)
     b = str(query.d_chat)
     c = str(query.from_id)
@@ -65,6 +71,9 @@ async def view_chat_config(client: Bot, cb: CallbackQuery):
 async def delayed_clone(client: Bot, cb: CallbackQuery):
     id = int(cb.from_user.id)
     query = await query_msg(id)
+    if not query:
+        await cb.answer("Session User not found in Database!", True)
+        return
     status = bool(query.delayed_clone)
     if status is True:
         await change_delay(id)
@@ -78,6 +87,9 @@ async def delayed_clone(client: Bot, cb: CallbackQuery):
 async def file_caption(client: Bot, cb: CallbackQuery):
     id = int(cb.from_user.id)
     query = await query_msg(id)
+    if not query:
+        await cb.answer("Session User not found in Database!", True)
+        return
     status = bool(query.caption)
     if id in custom_caption:
         await cb.answer(Presets.CAPTION_ERROR, True)
@@ -95,6 +107,9 @@ async def file_caption(client: Bot, cb: CallbackQuery):
 async def file_name_caption(client: Bot, cb: CallbackQuery):
     id = int(cb.from_user.id)
     query = await query_msg(id)
+    if not query:
+        await cb.answer("Session User not found in Database!", True)
+        return
     status = bool(query.file_caption)
     if id in custom_caption:
         await cb.answer(Presets.CAPTION_ERROR, True)
@@ -124,7 +139,10 @@ async def view_file_types(client: Bot, cb: CallbackQuery):
 @Client.on_callback_query(filters.regex(r'^terminate_btn$'))
 async def terminate_bot(client: Bot, cb: CallbackQuery):
     await cb.answer(Presets.TERMINATED_MSG, True)
-    await cb.message.delete()
+    try:
+        await cb.message.delete()
+    except Exception:
+        pass
     sys.exit()
 
 
@@ -139,7 +157,10 @@ async def clear_button(client: Bot, cb: CallbackQuery):
 
 @Client.on_callback_query(filters.regex(r'^close_btn$'))
 async def close(client: Bot, cb: CallbackQuery):
-    await cb.message.delete()
+    try:
+        await cb.message.delete()
+    except Exception:
+        pass
 
 
 @Client.on_callback_query(filters.regex(r'^rst_btn$'))
@@ -168,6 +189,9 @@ async def stop_process(client: Bot, cb: CallbackQuery):
 async def clone(client: Bot, cb: CallbackQuery):
     id = int(cb.from_user.id)
     query = await query_msg(id)
+    if not query:
+        await cb.answer("Session User not found in Database!", True)
+        return
     msg_a = int(query.s_chat)
     msg_b = int(query.d_chat)
     if str(msg_a).startswith('0') or str(msg_b).startswith("0"):
@@ -178,8 +202,8 @@ async def clone(client: Bot, cb: CallbackQuery):
             try:
                 clone_btn_count.pop(id)
                 await index_target_chat(client, cb.message)
-            except Exception:
-                pass
+            except Exception as e:
+                await cb.answer(f"Error: {e}", True)
 
 
 @Client.on_callback_query(filters.regex(r'^index_skip_btn$'))
@@ -215,7 +239,10 @@ async def restart_bot(client: Bot, cb: CallbackQuery):
     session = await client.USER.get_me()
     if cb.from_user.id == int(session.id):
         await cb.answer(Presets.RESTART_MSG, True)
-        await cb.message.delete()
+        try:
+            await cb.message.delete()
+        except Exception:
+            pass
         os.execl(sys.executable, sys.executable, *sys.argv)
     else:
         await cb.answer(Presets.RESTART_MSG_ERROR, True)
@@ -238,10 +265,22 @@ async def caption_yes_button(client: Bot, cb: CallbackQuery):
     if caption_text:
         custom_caption[id] = caption_text
         await cb.answer(Presets.CUSTOM_CAPTION_CNF, True)
-        await cb.message.reply_to_message.delete()
-        await cb.message.delete()
+        try:
+            await cb.message.reply_to_message.delete()
+        except Exception:
+            pass
+        try:
+            await cb.message.delete()
+        except Exception:
+            pass
 
 @Client.on_callback_query(filters.regex(r'^capt_cnf_no_btn$'))
 async def caption_no_button(client: Bot, cb: CallbackQuery):
-    await cb.message.reply_to_message.delete()
-    await cb.message.delete()
+    try:
+        await cb.message.reply_to_message.delete()
+    except Exception:
+        pass
+    try:
+        await cb.message.delete()
+    except Exception:
+        pass
