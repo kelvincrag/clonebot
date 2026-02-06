@@ -12,7 +12,7 @@ from library.chat_support import del_user_cfg
 from plugins.cb_input import update_type_buttons
 from plugins.commands import reply_markup_home
 from plugins.index_files import index_target_chat, purge_media
-from library.buttons import reply_markup_stop
+from library.buttons import reply_markup_stop, reply_markup_resume
 
 from config import Config
 @Client.on_callback_query(filters.regex(r'^start_btn$'))
@@ -184,6 +184,34 @@ async def stop_process(client: Bot, cb: CallbackQuery):
     await cb.answer(Presets.CLONE_REPORT_INFO, True)
 
 
+@Client.on_callback_query(filters.regex(r'^pause_clone$'))
+async def pause_process(client: Bot, cb: CallbackQuery):
+    id = int(cb.from_user.id)
+    if id not in clone_pause_key:
+        clone_pause_key[id] = id
+        try:
+            await cb.message.edit_reply_markup(reply_markup=reply_markup_resume)
+        except Exception:
+            pass
+        await cb.answer("Process Paused ⏸", True)
+    else:
+        await cb.answer("Already Paused!", True)
+
+
+@Client.on_callback_query(filters.regex(r'^resume_clone$'))
+async def resume_process(client: Bot, cb: CallbackQuery):
+    id = int(cb.from_user.id)
+    if id in clone_pause_key:
+        clone_pause_key.pop(id)
+        try:
+            await cb.message.edit_reply_markup(reply_markup=reply_markup_stop)
+        except Exception:
+            pass
+        await cb.answer("Process Resumed ▶️", True)
+    else:
+        await cb.answer("Not Paused!", True)
+
+
 # Call back function for clone: Random button clicks avoided
 @Client.on_callback_query(filters.regex(r'^clone_btn$'))
 async def clone(client: Bot, cb: CallbackQuery):
@@ -198,12 +226,13 @@ async def clone(client: Bot, cb: CallbackQuery):
         await cb.answer(Presets.NOT_CONFIGURED, True)
         return
     else:
-        if id in clone_btn_count:
-            try:
-                clone_btn_count.pop(id)
-                await index_target_chat(client, cb.message)
-            except Exception as e:
-                await cb.answer(f"Error: {e}", True)
+        if id in clone_cancel_key:
+            await cb.answer("Process already running!", True)
+            return
+        try:
+            await index_target_chat(client, cb.message)
+        except Exception as e:
+            await cb.answer(f"Error: {e}", True)
 
 
 @Client.on_callback_query(filters.regex(r'^index_skip_btn$'))

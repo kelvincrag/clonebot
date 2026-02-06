@@ -6,9 +6,10 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, scoped_session
 
 clone_cancel_key = {}       # Clone cancel status key
-clone_btn_count = {}        # Clone button single click actuator key
+clone_cancel_key = {}       # Clone cancel status key
 index_skip_key = {}         # Skip indexing function key
 purge_skip_key = {}         # Purge function key
+clone_pause_key = {}        # Clone pause status key
 
 custom_caption = {}         # Custom caption key
 master_index = []           # Unique id index of cloning medias (including target chat)
@@ -22,7 +23,7 @@ def start() -> scoped_session:
 
 
 BASE = declarative_base()
-SESSION = start()
+
 INSERTION_LOCK = threading.RLock()
 
 
@@ -59,7 +60,7 @@ class Clonebot(BASE):
         self.last_msg_id = last_msg_id
 
 
-Clonebot.__table__.create(checkfirst=True)
+SESSION = start()
 
 
 async def add_user(id):
